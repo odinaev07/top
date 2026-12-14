@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Order List Generator</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh; padding: 36px 16px;
+    background: #f4f6f8; color: #202a33;
+    font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  }
+  .wrap { width: 100%; max-width: 720px; margin: 0 auto; }
+  .card {
+    background: #fff; border: 1px solid #e5e9ed; border-radius: 14px;
+    padding: 28px; box-shadow: 0 8px 28px rgba(25, 40, 55, .05);
+  }
+  h1 { margin: 0 0 8px; font-size: 23px; letter-spacing: -.5px; }
+  .sub { margin: 0 0 26px; color: #77838d; font-size: 14px; line-height: 1.5; }
+  .fields { display: grid; grid-template-columns: 1fr 1.4fr 1fr; gap: 12px; }
+  label { display: block; margin: 0 0 8px; color: #53616c; font-size: 12px; font-weight: 650; }
+  input {
+    width: 100%; height: 44px; padding: 0 12px; border: 1px solid #dce2e7;
+    border-radius: 8px; outline: none; background: #fff; color: #202a33;
+    font: inherit; font-size: 14px; transition: border .15s, box-shadow .15s;
+  }
+  input:focus, textarea:focus { border-color: #3984c6; box-shadow: 0 0 0 3px rgba(57,132,198,.12); }
+  .repeat-row { margin-top: 18px; max-width: 220px; }
+  .hint { margin-top: 7px; font-size: 12px; color: #89949d; }
+  button {
+    border: 0; border-radius: 8px; height: 44px; padding: 0 18px;
+    font: inherit; font-size: 14px; font-weight: 650; cursor: pointer;
+    transition: opacity .15s, transform .15s;
+  }
+  button:active { transform: translateY(1px); }
+  button:hover { opacity: .9; }
+  .primary { margin-top: 22px; width: 100%; background: #246fae; color: white; }
+  .result { display: none; margin-top: 24px; }
+  .result-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 10px; }
+  .result-title { font-size: 14px; font-weight: 700; }
+  .count { color: #77838d; font-size: 12px; margin-top: 4px; }
+  .copy { background: #edf4fa; color: #246fae; height: 38px; padding: 0 13px; white-space: nowrap; }
+  textarea {
+    display: block; width: 100%; min-height: 260px; resize: vertical;
+    padding: 13px; border: 1px solid #e0e5e9; border-radius: 9px;
+    outline: none; background: #fafbfc; color: #34414b;
+    font: 13px/1.7 ui-monospace, SFMono-Regular, Consolas, monospace;
+  }
+  .status { min-height: 18px; margin-top: 8px; color: #278451; font-size: 12px; }
+  @media (max-width: 600px) {
+    body { padding: 18px 12px; }
+    .card { padding: 20px 16px; }
+    .fields { grid-template-columns: 1fr; gap: 14px; }
+    .repeat-row { max-width: none; }
+    h1 { font-size: 21px; }
+  }
+</style>
+</head>
+<body>
+<main class="wrap">
+  <section class="card">
+    <h1>Генератор списка заказов</h1>
+    <p class="sub">Заполни данные один раз — генератор создаст нужное количество одинаковых строк.</p>
+
+    <div class="fields">
+      <div>
+        <label for="service">SERVICE ID</label>
+        <input id="service" type="text" inputmode="numeric" placeholder="518">
+      </div>
+      <div>
+        <label for="link">ССЫЛКА</label>
+        <input id="link" type="text" placeholder="https://example.com">
+      </div>
+      <div>
+        <label for="quantity">КОЛИЧЕСТВО</label>
+        <input id="quantity" type="number" min="1" step="1" placeholder="1000">
+      </div>
+    </div>
+
+    <div class="repeat-row">
+      <label for="repeat">СКОЛЬКО ПОВТОРЕНИЙ</label>
+      <input id="repeat" type="number" min="1" max="100000" step="1" value="100">
+      <div class="hint">Например, 100 — создаст 100 одинаковых строк.</div>
+    </div>
+
+    <button class="primary" id="generate">Создать список</button>
+
+    <div class="result" id="result">
+      <div class="result-head">
+        <div>
+          <div class="result-title">Готовый список</div>
+          <div class="count" id="count"></div>
+        </div>
+        <button class="copy" id="copy">Копировать список</button>
+      </div>
+      <textarea id="output" readonly spellcheck="false"></textarea>
+      <div class="status" id="status" aria-live="polite"></div>
+    </div>
+  </section>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+
+$('generate').addEventListener('click', () => {
+  const service = $('service').value.trim();
+  const link = $('link').value.trim();
+  const quantity = $('quantity').value.trim();
+  const repeat = Number($('repeat').value);
+
+  if (!service || !link || !quantity) {
+    alert('Заполни Service ID, ссылку и количество.');
+    return;
+  }
+  if (!Number.isInteger(Number(quantity)) || Number(quantity) < 1) {
+    alert('Количество должно быть целым числом больше нуля.');
+    return;
+  }
+  if (!Number.isInteger(repeat) || repeat < 1 || repeat > 100000) {
+    alert('Количество повторений должно быть от 1 до 100 000.');
+    return;
+  }
+
+  const line = `${service} | ${link} | ${quantity}`;
+  $('output').value = Array(repeat).fill(line).join('\n');
+  $('count').textContent = `${repeat.toLocaleString('ru-RU')} строк`;
+  $('result').style.display = 'block';
+  $('status').textContent = '';
+});
+
+$('copy').addEventListener('click', async () => {
+  const output = $('output');
+  try {
+    await navigator.clipboard.writeText(output.value);
+  } catch {
+    output.focus();
+    output.select();
+    document.execCommand('copy');
+  }
+  $('status').textContent = 'Список скопирован.';
+});
+</script>
+</body>
+</html>
